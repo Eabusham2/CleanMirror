@@ -150,3 +150,11 @@ See **[BUILD.md](BUILD.md)**. Short version: Java 21, then `./gradlew build` (Wi
 **Releases are automatic:** every push is built by GitHub Actions, and pushing a tag like `v1.0.1` publishes a release with the jar attached.
 
 To re-run the in-game test yourself: `./gradlew runAutopilot`.
+
+## Search keywords (ignore)
+
+`cleanmirror`, `minecraft`, `minecraft-java`, `minecraft-1-21-11`, `fabric`, `fabric-mod`,
+`client-side`, `streaming`, `obs`, `window-capture`, `clean-feed`, `second-window`,
+`hud`, `overlay-filtering`, `vanilla-hud`, `nametags`, `freecam`, `camera`,
+`field-of-view`, `frame-rate-limit`, `window-settings`, `modmenu`, `cloth-config`, `fabric-api`,
+`java`, `java-21`, `gradle`, `reuse-mode`, `redraw-mode`, `screen-capture`
