@@ -106,6 +106,9 @@ final class ClothConfigScreen {
         hud.addEntry(e.startBooleanToggle(Text.translatable("cleanmirror.o.debug"), cfg.showDebugScreen)
                 .setDefaultValue(true).setTooltip(Text.translatable("cleanmirror.o.debug.t"))
                 .setSaveConsumer(v -> cfg.showDebugScreen = v).build());
+        hud.addEntry(e.startBooleanToggle(Text.translatable("cleanmirror.o.debugalways"), cfg.alwaysShowDebugScreen)
+                .setDefaultValue(false).setTooltip(Text.translatable("cleanmirror.o.debugalways.t"))
+                .setSaveConsumer(v -> cfg.alwaysShowDebugScreen = v).build());
         for (Identifier id : VANILLA_HUD) {
             String key = id.toString();
             hud.addEntry(e.startBooleanToggle(Text.literal(pretty(id.getPath())), !cfg.hiddenVanillaHud.contains(key))

@@ -72,6 +72,8 @@ public final class CleanPass {
                 profiler.pop();
             } else {
                 target.copyColorFrom(main);
+                target.clearDepth();
+                if (worldThisFrame && F3Sync.needsOwnCrosshair(mc)) ownCrosshair(mc, gr, target, main);
             }
             target.clearDepth();
 
@@ -122,6 +124,8 @@ public final class CleanPass {
             uploadGlobals(mc, gr, tick);
 
             gr.renderWorld(tick);
+            // F3 always on: the 3D crosshair your window skipped (F3 closed), drawn exactly where vanilla does.
+            if (F3Sync.needsOwnCrosshair(mc)) mc.getDebugHud().renderDebugCrosshair(gr.getCamera());
             mc.worldRenderer.drawEntityOutlinesFramebuffer();
 
             GameRendererAccessor gra = (GameRendererAccessor) gr;
@@ -157,6 +161,18 @@ public final class CleanPass {
         }
     }
 
+    /** F3 always on, REUSE: the copied world has no 3D F3 crosshair (your F3 is closed), so add it. */
+    private static void ownCrosshair(MinecraftClient mc, GameRenderer gr, CleanFramebuffer target, Framebuffer main) {
+        MinecraftClientAccessor mca = (MinecraftClientAccessor) mc;
+        mca.cleanmirror$setFramebuffer(target.get());
+        try {
+            mc.getDebugHud().renderDebugCrosshair(gr.getCamera());
+        } catch (Throwable ignored) {
+        } finally {
+            mca.cleanmirror$setFramebuffer(main);
+        }
+    }
+
     /** Same call GameRenderer.render() makes once per frame, for whatever the camera currently is. */
     private static void uploadGlobals(MinecraftClient mc, GameRenderer gr, RenderTickCounter tick) {
         gr.getGlobalSettings().set(
@@ -181,6 +197,8 @@ public final class CleanPass {
         MinecraftClientAccessor mca = (MinecraftClientAccessor) mc;
 
         CleanMirror.renderingClean = true;
+        // F3 always on: this GUI reads your F3 options as if F3 were open (see F3Sync).
+        F3Sync.forcing = F3Sync.enabled();
         // Swapped for the whole GUI pass: some things (the title-screen panorama) draw straight onto
         // the current framebuffer while the GUI is still being assembled.
         mca.cleanmirror$setFramebuffer(target.get());
@@ -204,7 +222,7 @@ public final class CleanPass {
 
             if (worldHud) mc.inGameHud.renderAutosaveIndicator(ctx, tick);
             if (finished && cfg.showToasts) mc.getToastManager().draw(ctx);
-            if (cfg.showDebugScreen && !(mc.currentScreen instanceof DebugOptionsScreen)) {
+            if ((cfg.showDebugScreen || F3Sync.forcing) && !(mc.currentScreen instanceof DebugOptionsScreen)) {
                 mc.inGameHud.renderDebugHud(ctx);
             }
             // Subtitles can be deferred to "later this frame". Run ours now, on our canvas, so they
@@ -222,6 +240,7 @@ public final class CleanPass {
             }
             try { cleanGuiState.clear(); } catch (Throwable ignored) { }
         } finally {
+            F3Sync.forcing = false;
             mca.cleanmirror$setFramebuffer(main);
             CleanMirror.renderingClean = false;
         }

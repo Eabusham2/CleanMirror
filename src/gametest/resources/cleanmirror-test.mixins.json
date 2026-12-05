@@ -3,6 +3,14 @@
   "minVersion": "0.8",
   "package": "com.eyad.cleanmirror.test.mixin",
   "compatibilityLevel": "JAVA_21",
-  "client": ["CreateWorldScreenInvoker", "FakeFreecamMixin", "FakeHealthTagMixin", "FakeMeteorHudMixin"],
-  "injectors": { "defaultRequire": 1 }
+  "client": [
+    "CreateWorldScreenInvoker",
+    "FakeFreecamMixin",
+    "FakeHealthTagMixin",
+    "FakeMeteorHudMixin",
+    "KeyboardInvoker"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
 }

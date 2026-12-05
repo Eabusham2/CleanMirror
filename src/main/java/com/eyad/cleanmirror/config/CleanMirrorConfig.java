@@ -87,6 +87,11 @@ public class CleanMirrorConfig {
 
     /** The F3 screen (and its charts / pie chart), whenever you have it open. */
     public boolean showDebugScreen = true;
+    /**
+     * Show the F3 screen on the clean window even while it's closed on yours. Uses your own F3
+     * options (F3+F6) and chart toggles (F3+1/2/3), so it always matches what F3 would show you.
+     */
+    public boolean alwaysShowDebugScreen = false;
 
     // ---------------------------------------------------------------- screens & popups
     public boolean showScreens = true;

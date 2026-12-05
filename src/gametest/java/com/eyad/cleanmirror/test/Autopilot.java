@@ -41,6 +41,7 @@ public final class Autopilot {
     }
 
     private static int menuTicks = 0;
+    private static int reloadAt = -1, afterReloadAt = -1;
     private static boolean createRequested = false, createPressed = false;
 
     private static void tick(MinecraftClient c) {
@@ -115,15 +116,85 @@ public final class Autopilot {
             case 320 -> capture(c, "07_redraw_tags_asis");
             case 330 -> {
                 cfg.nametags = NametagMode.VANILLA;
-                cfg.mode = MirrorMode.REUSE;
                 log("HUD pieces seen: " + new TreeSet<>(HudFilter.discovered()));
+                // ---- vanilla F3 key combos, pressed through the real key handler ----
+                f3Combo(c, GLFW.GLFW_KEY_B);   // hitboxes
+                f3Combo(c, GLFW.GLFW_KEY_G);   // chunk borders
+                log("hitboxes=" + c.debugHudEntryList.isEntryVisible(net.minecraft.client.gui.hud.debug.DebugHudEntries.ENTITY_HITBOXES)
+                        + " borders=" + c.debugHudEntryList.isEntryVisible(net.minecraft.client.gui.hud.debug.DebugHudEntries.CHUNK_BORDERS)
+                        + " f3open=" + c.debugHudEntryList.isF3Enabled());
             }
-            case 360 -> {
-                log("done");
-                MirrorWindow.close();
-                c.scheduleStop();
+            case 350 -> capture(c, "08_redraw_hitboxes_borders");
+            case 355 -> cfg.mode = MirrorMode.REUSE;
+            case 370 -> capture(c, "08b_reuse_hitboxes_borders");
+            case 375 -> { cfg.mode = MirrorMode.REDRAW; f3Combo(c, GLFW.GLFW_KEY_A); log("F3+A pressed (reload chunks)"); }
+            case 378 -> capture(c, "09_redraw_right_after_f3a");
+            case 410 -> capture(c, "09b_redraw_after_f3a");
+            case 415 -> {
+                f3Combo(c, GLFW.GLFW_KEY_B);
+                f3Combo(c, GLFW.GLFW_KEY_G);
+                // ---- charts: vanilla F3+1 / F3+2 also open F3, so this shows F3 open on both ----
+                cfg.alwaysShowDebugScreen = true;
+                f3Combo(c, GLFW.GLFW_KEY_1);   // pie chart
+                f3Combo(c, GLFW.GLFW_KEY_2);   // FPS + TPS charts
+                log("always-on: f3open=" + c.debugHudEntryList.isF3Enabled()
+                        + " pie=" + c.getDebugHud().shouldShowRenderingChart());
             }
-            default -> { }
+            case 460 -> capture(c, "10_redraw_f3_open_charts");
+            case 465 -> cfg.mode = MirrorMode.REUSE;
+            case 500 -> capture(c, "10b_reuse_f3_open_charts");
+            case 505 -> { f3Tap(c); log("F3 tapped closed on main: f3open=" + c.debugHudEntryList.isF3Enabled() + " (F3 always on keeps it on the clean window)"); }
+            case 540 -> capture(c, "11_reuse_f3_always_charts");
+            case 545 -> cfg.mode = MirrorMode.REDRAW;
+            case 580 -> capture(c, "11b_redraw_f3_always_charts");
+            case 585 -> {
+                f3Tap(c);
+                f3Combo(c, GLFW.GLFW_KEY_1);
+                f3Combo(c, GLFW.GLFW_KEY_2);
+                cfg.alwaysShowDebugScreen = false;
+                f3Combo(c, GLFW.GLFW_KEY_T);   // reload resource packs
+                reloadAt = worldTicks;
+                log("F3+T pressed (reload resources)");
+            }
+            default -> {
+                if (reloadAt > 0 && worldTicks > reloadAt + 40 && c.getOverlay() == null && afterReloadAt < 0) {
+                    afterReloadAt = worldTicks;
+                    capture(c, "12_redraw_after_f3t");
+                }
+                if (afterReloadAt < 0) break;
+                var dbg = c.debugHudEntryList;
+                var fps = net.minecraft.client.gui.hud.debug.DebugHudEntries.FPS;
+                int t = worldTicks - afterReloadAt;
+                switch (t) {
+                    case 5 -> {
+                        f3Tap(c);   // close F3 on your window
+                        cfg.alwaysShowDebugScreen = true;
+                        log("always-on, no charts: f3open=" + dbg.isF3Enabled());
+                    }
+                    case 40 -> capture(c, "13_redraw_f3_always_nocharts");
+                    case 45 -> cfg.mode = MirrorMode.REUSE;
+                    case 80 -> capture(c, "13b_reuse_f3_always_nocharts");
+                    case 85 -> {
+                        // One F3 line pinned "always" on your window, pie chart toggled on, F3 closed.
+                        dbg.setEntryVisibility(fps, net.minecraft.client.gui.hud.debug.DebugHudEntryVisibility.ALWAYS_ON);
+                        f3Combo(c, GLFW.GLFW_KEY_1);   // vanilla: also opens F3
+                        f3Tap(c);                      // close it again
+                        log("pinned fps: f3open=" + dbg.isF3Enabled() + " pieFlag="
+                                + ((com.eyad.cleanmirror.mixin.DebugHudAccessor) c.getDebugHud()).cleanmirror$renderingChartVisible());
+                    }
+                    case 125 -> capture(c, "14_reuse_pinned_line_pie");
+                    case 130 -> {
+                        dbg.setEntryVisibility(fps, net.minecraft.client.gui.hud.debug.DebugHudEntryVisibility.IN_OVERLAY);
+                        cfg.alwaysShowDebugScreen = false;
+                    }
+                    case 140 -> {
+                        log("done");
+                        MirrorWindow.close();
+                        c.scheduleStop();
+                    }
+                    default -> { }
+                }
+            }
         }
     }
 
@@ -176,6 +247,25 @@ public final class Autopilot {
         } catch (Exception e) {
             log("screen capture failed: " + e);
         }
+    }
+
+    private static void key(MinecraftClient c, int key, int action) {
+        ((com.eyad.cleanmirror.test.mixin.KeyboardInvoker) c.keyboard)
+                .autopilot$onKey(c.getWindow().getHandle(), action, new net.minecraft.client.input.KeyInput(key, 0, 0));
+    }
+
+    /** Hold F3, press and release a key, release F3 - the way a player does F3+B. */
+    private static void f3Combo(MinecraftClient c, int k) {
+        key(c, GLFW.GLFW_KEY_F3, GLFW.GLFW_PRESS);
+        key(c, k, GLFW.GLFW_PRESS);
+        key(c, k, GLFW.GLFW_RELEASE);
+        key(c, GLFW.GLFW_KEY_F3, GLFW.GLFW_RELEASE);
+    }
+
+    /** Tap F3 on its own: opens / closes the F3 screen. */
+    private static void f3Tap(MinecraftClient c) {
+        key(c, GLFW.GLFW_KEY_F3, GLFW.GLFW_PRESS);
+        key(c, GLFW.GLFW_KEY_F3, GLFW.GLFW_RELEASE);
     }
 
     private static String f(double d) { return String.format(Locale.ROOT, "%.2f", d); }

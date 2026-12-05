@@ -42,9 +42,17 @@ This build was compiled against the actual Minecraft 1.21.11 code (Yarn build.6,
 | Freecam 12 blocks up, looking down (REDRAW) | freecam view | view from your head, full terrain | ✅ |
 | Freecam moved 20 blocks sideways (REDRAW) | freecam view | view from your head, full terrain | ✅ |
 | F3 + pie chart | shown | identical, every slice | ✅ |
+| F3 + pie chart + FPS/TPS charts (REUSE and REDRAW) | shown | identical | ✅ |
+| F3+B hitboxes, F3+G chunk borders (REUSE and REDRAW) | shown | shown | ✅ |
+| F3+A reload chunks (REDRAW) | terrain reloads | terrain reloads | ✅ |
+| F3+T reload resource packs (REDRAW) | reloads | reloads, keeps working | ✅ |
+| **F3 always on**, F3 closed on yours (REUSE and REDRAW) | normal crosshair, no F3 | F3, live pie chart, FPS/TPS charts, 3D F3 crosshair | ✅ |
+| **F3 always on** + one F3 line pinned "always" (F3+F6) | that line only, no pie chart | full F3 + pie chart | ✅ |
 | Pause menu (with blur) | shown | identical | ✅ |
 
-A pixel count across every scene found **zero** red, blue, green or magenta pixels in the clean window.
+A pixel count across every scene found none of the fake mods' red, blue, green or magenta blocks in the clean window.
+
+The F3 key combos were pressed through the game's own key handler, the same path a real key press takes.
 
 <details>
 <summary><b>Show all test screenshots</b> (top = your window, bottom = clean window)</summary>
@@ -55,6 +63,9 @@ A pixel count across every scene found **zero** red, blue, green or magenta pixe
 | REDRAW mode<br>![](test-screenshots/03_redraw_screen.png) | Freecam up 12 blocks<br>![](test-screenshots/04_redraw_freecam_screen.png) |
 | Freecam moved sideways<br>![](test-screenshots/04b_redraw_freecam_moved_screen.png) | F3 + pie chart<br>![](test-screenshots/05_f3_pie_screen.png) |
 | Pause menu<br>![](test-screenshots/06_pause_screen.png) | Nametags AS IS<br>![](test-screenshots/07_redraw_tags_asis_screen.png) |
+| F3+B hitboxes + F3+G chunk borders<br>![](test-screenshots/08_redraw_hitboxes_borders_screen.png) | After F3+A (reload chunks)<br>![](test-screenshots/09b_redraw_after_f3a_screen.png) |
+| F3 always on: F3 closed on yours, charts on the feed<br>![](test-screenshots/11_reuse_f3_always_charts_screen.png) | F3 always on, no charts (3D F3 crosshair on the feed)<br>![](test-screenshots/13_redraw_f3_always_nocharts_screen.png) |
+| F3 always on + FPS line pinned on yours<br>![](test-screenshots/14_reuse_pinned_line_pie_screen.png) | After F3+T (reload resources)<br>![](test-screenshots/12_redraw_after_f3t_screen.png) |
 
 </details>
 
@@ -104,6 +115,12 @@ In 1.21.11 the camera is placed once per frame, then the world reads it. For the
 
 F3 is drawn on the feed whenever you have it open, charts included. The clean pass runs inside its own profiler section, **`cleanmirror`**, so every vanilla slice of the pie chart (block entities included) reads exactly as it would without the mod, and the feed's cost appears as its own slice.
 
+Every F3 key combo is vanilla's own and changes the game for both windows at once: F3+B hitboxes, F3+G chunk borders, F3+A reload chunks, F3+H advanced tooltips, F3+D clear chat, F3+T reload resources, F3+F6 debug options, F3+1/2/3 charts, F3+N/F4 game modes. Their messages go to chat, which the feed shows.
+
+**F3 always on** (Vanilla HUD tab) keeps F3 on the clean window even while it's closed on yours. Nothing is copied: the clean window reads *your* F3 options as if F3 were open, so your F3+F6 settings, your chart toggles (F3+1 pie chart, F3+2 FPS/TPS, F3+3 ping) and the pie chart's selected slice are the same ones in both places. The data those charts need, which vanilla only collects while F3 is open, keeps being collected while the clean window shows it. Your own window draws exactly what it would without the setting.
+
+To put charts on the stream without F3 on your screen: press F3+1 (pie chart), F3+2 (FPS/TPS) or F3+3 (ping). Vanilla opens F3 when you do that, so tap F3 once to close it on yours; the clean window keeps showing them.
+
 ---
 
 ## Keys
@@ -112,6 +129,7 @@ F3 is drawn on the feed whenever you have it open, charts included. The clean pa
 |---|---|
 | **F6** | open / close the clean window |
 | **F7** | list every HUD piece the game has drawn in chat, green = on the feed, grey = hidden |
+| *(unbound)* | toggle **F3 always on** for the clean window; set it in Options → Controls → Key Binds |
 
 F7 is how you fix anything without code: find the piece's name, then tick or untick it in settings.
 
@@ -122,7 +140,7 @@ F7 is how you fix anything without code: find the piece's name, then tick or unt
 - **Mode**: REUSE / REDRAW, freecam-proofing, stream FOV, hide hand
 - **Window**: title (what OBS shows), size, frame-rate limit, fit (letterbox / crop / stretch), borderless, always on top, vsync, open at startup
 - **Nametags**: VANILLA / OFF / AS IS, team colours, strict labels
-- **Vanilla HUD**: every vanilla HUD piece as its own checkbox, plus F3/charts
+- **Vanilla HUD**: every vanilla HUD piece as its own checkbox, plus F3/charts and **F3 always on**
 - **Mods**: fills itself in with every mod that has drawn on your HUD; plus exact-piece list and the nameless-callback switch
 - **Menus & popups**: vanilla menus, mod menus, connection screens, toasts, mod toasts
 

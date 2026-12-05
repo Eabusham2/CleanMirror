@@ -32,6 +32,7 @@ public class CleanMirror implements ClientModInitializer {
 
     private static KeyBinding toggleKey;
     private static KeyBinding dumpKey;
+    private static KeyBinding f3AlwaysKey;
     private static boolean openedOnLaunch = false;
 
     @Override
@@ -43,6 +44,9 @@ public class CleanMirror implements ClientModInitializer {
                 "key.cleanmirror.toggle", InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_F6, category));
         dumpKey = KeyBindingHelper.registerKeyBinding(new KeyBinding(
                 "key.cleanmirror.dump", InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_F7, category));
+        // Unbound by default: set it in Options > Controls > Key Binds if you want one.
+        f3AlwaysKey = KeyBindingHelper.registerKeyBinding(new KeyBinding(
+                "key.cleanmirror.f3always", InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_UNKNOWN, category));
 
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
             if (!openedOnLaunch) {
@@ -54,6 +58,11 @@ public class CleanMirror implements ClientModInitializer {
                 else MirrorWindow.open();
             }
             while (dumpKey.wasPressed()) dumpDiscovered(client);
+            while (f3AlwaysKey.wasPressed()) {
+                CleanMirrorConfig cfg = CleanMirrorConfig.get();
+                cfg.alwaysShowDebugScreen = !cfg.alwaysShowDebugScreen;
+                cfg.save();
+            }
             MirrorWindow.tick();
         });
 

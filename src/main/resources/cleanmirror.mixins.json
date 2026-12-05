@@ -6,7 +6,13 @@
   "client": [
     "CameraAccessor",
     "CameraMixin",
+    "DebugHudAccessor",
+    "DebugHudMixin",
+    "DebugHudProfileMixin",
     "EntityRendererMixin",
+    "F3DataMixin",
+    "F3NetworkDataMixin",
+    "F3TickDataMixin",
     "GameRendererAccessor",
     "GameRendererMixin",
     "HudRootLayerMixin",
