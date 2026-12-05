@@ -48,6 +48,9 @@ This build was compiled against the actual Minecraft 1.21.11 code (Yarn build.6,
 | F3+T reload resource packs (REDRAW) | reloads | reloads, keeps working | ✅ |
 | **F3 always on**, F3 closed on yours (REUSE and REDRAW) | normal crosshair, no F3 | F3, live pie chart, FPS/TPS charts, 3D F3 crosshair | ✅ |
 | **F3 always on** + one F3 line pinned "always" (F3+F6) | that line only, no pie chart | full F3 + pie chart | ✅ |
+| **F3 always on** + F3+3 ping chart, F3 closed on yours | normal | ping chart keeps filling (60 samples in 3 s) | ✅ |
+| F3+D clear chat, F3+F6 debug options | cleared / shown | cleared / shown | ✅ |
+| Settings: tick **F3 always on** in the Vanilla HUD tab and save | setting turns on | game (mod menus stay off the feed) | ✅ |
 | Pause menu (with blur) | shown | identical | ✅ |
 
 A pixel count across every scene found none of the fake mods' red, blue, green or magenta blocks in the clean window.
@@ -66,6 +69,7 @@ The F3 key combos were pressed through the game's own key handler, the same path
 | F3+B hitboxes + F3+G chunk borders<br>![](test-screenshots/08_redraw_hitboxes_borders_screen.png) | After F3+A (reload chunks)<br>![](test-screenshots/09b_redraw_after_f3a_screen.png) |
 | F3 always on: F3 closed on yours, charts on the feed<br>![](test-screenshots/11_reuse_f3_always_charts_screen.png) | F3 always on, no charts (3D F3 crosshair on the feed)<br>![](test-screenshots/13_redraw_f3_always_nocharts_screen.png) |
 | F3 always on + FPS line pinned on yours<br>![](test-screenshots/14_reuse_pinned_line_pie_screen.png) | After F3+T (reload resources)<br>![](test-screenshots/12_redraw_after_f3t_screen.png) |
+| F3 always on: ping chart with F3 closed on yours<br>![](test-screenshots/15_reuse_f3_always_ping_screen.png) | F3+F6 debug options<br>![](test-screenshots/18_reuse_f3f6_debug_options_screen.png) |
 
 </details>
 

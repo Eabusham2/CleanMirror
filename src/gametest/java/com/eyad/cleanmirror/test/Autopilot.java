@@ -183,7 +183,49 @@ public final class Autopilot {
                         dbg.setEntryVisibility(fps, net.minecraft.client.gui.hud.debug.DebugHudEntryVisibility.IN_OVERLAY);
                         cfg.alwaysShowDebugScreen = false;
                     }
+                    // ---- chart data while only the clean window shows F3 ----
                     case 140 -> {
+                        cfg.alwaysShowDebugScreen = true;
+                        f3Combo(c, GLFW.GLFW_KEY_3);   // ping chart (vanilla: also opens F3)
+                        f3Tap(c);                      // close F3 on your window
+                        c.getDebugHud().clear();
+                        log("ping test start: f3open=" + dbg.isF3Enabled());
+                    }
+                    case 200 -> {
+                        log("ping samples after 3s, F3 closed, always on: " + c.getDebugHud().getPingLog().getLength());
+                        capture(c, "15_reuse_f3_always_ping");
+                    }
+                    case 205 -> {
+                        f3Combo(c, GLFW.GLFW_KEY_2);   // FPS + TPS charts (also opens F3)
+                        f3Tap(c);
+                        c.getDebugHud().clear();
+                    }
+                    case 265 -> {
+                        log("TPS samples after 3s, F3 closed, always on: " + c.getDebugHud().getTickNanosLog().getLength()
+                                + " gpu%=" + c.getGpuUtilizationPercentage());
+                        capture(c, "16_reuse_f3_always_tps");
+                    }
+                    case 270 -> { cfg.alwaysShowDebugScreen = false; }
+                    case 275 -> c.getDebugHud().clear();
+                    case 335 -> log("CONTROL (always on OFF, F3 closed) TPS samples after 3s: "
+                            + c.getDebugHud().getTickNanosLog().getLength() + " gpu%=" + c.getGpuUtilizationPercentage());
+                    // ---- more vanilla F3 combos ----
+                    case 340 -> { f3Combo(c, GLFW.GLFW_KEY_D); log("F3+D pressed (clear chat)"); }
+                    case 350 -> capture(c, "17_reuse_f3d_clear_chat");
+                    case 355 -> { f3Combo(c, GLFW.GLFW_KEY_F6); log("F3+F6 -> " + (c.currentScreen == null ? "no screen" : c.currentScreen.getClass().getSimpleName())); }
+                    case 385 -> capture(c, "18_reuse_f3f6_debug_options");
+                    case 390 -> c.setScreen(null);
+                    // ---- the settings tickbox, through the real Cloth Config screen (only if Cloth is installed) ----
+                    case 395 -> openSettingsHudTab(c);
+                    case 425 -> {
+                        if (c.currentScreen != null) {
+                            capture(c, "19_settings_vanilla_hud_tab");
+                            tickAlwaysOnBoxAndSave(c);
+                        }
+                    }
+                    case 430 -> c.setScreen(null);
+                    case 440 -> {
+                        cfg.alwaysShowDebugScreen = false;
                         log("done");
                         MirrorWindow.close();
                         c.scheduleStop();
@@ -283,6 +325,55 @@ public final class Autopilot {
             new ProcessBuilder(cmd).inheritIO().start().waitFor();
         } catch (Exception e) {
             log("screen capture failed: " + e);
+        }
+    }
+
+    /** Opens CleanMirror's settings (Cloth Config) on the Vanilla HUD tab. Skipped when Cloth isn't installed. */
+    private static void openSettingsHudTab(MinecraftClient c) {
+        if (!net.fabricmc.loader.api.FabricLoader.getInstance().isModLoaded("cloth-config")) {
+            log("settings screen: Cloth Config not installed, skipped");
+            return;
+        }
+        try {
+            var create = Class.forName("com.eyad.cleanmirror.config.ClothConfigScreen")
+                    .getDeclaredMethod("create", net.minecraft.client.gui.screen.Screen.class);
+            create.setAccessible(true);
+            var screen = (net.minecraft.client.gui.screen.Screen) create.invoke(null, (Object) null);
+            // Tabs: Mode, Window, Nametags, Vanilla HUD, Mods, Menus
+            screen.getClass().getField("selectedCategoryIndex").setInt(screen, 3);
+            c.setScreen(screen);
+            log("settings screen opened: " + screen.getClass().getName());
+        } catch (Throwable t) {
+            log("settings screen failed: " + t);
+        }
+    }
+
+    /** Ticks "F3 always on (clean window)" in the open settings screen and presses save, like a player would. */
+    private static void tickAlwaysOnBoxAndSave(MinecraftClient c) {
+        try {
+            Object screen = c.currentScreen;
+            String wanted = net.minecraft.text.Text.translatable("cleanmirror.o.debugalways").getString();
+            var entries = (java.util.Map<?, ?>) screen.getClass().getMethod("getCategorizedEntries").invoke(screen);
+            boolean found = false;
+            for (Object list : entries.values()) {
+                for (Object entry : (List<?>) list) {
+                    var name = (net.minecraft.text.Text) entry.getClass().getMethod("getFieldName").invoke(entry);
+                    if (!wanted.equals(name.getString())) continue;
+                    found = true;
+                    java.lang.reflect.Field f = null;   // Cloth builds the entry as a subclass
+                    for (Class<?> k = entry.getClass(); k != null && f == null; k = k.getSuperclass()) {
+                        try { f = k.getDeclaredField("bool"); } catch (NoSuchFieldException ignored) { }
+                    }
+                    if (f == null) throw new NoSuchFieldException("bool");
+                    f.setAccessible(true);
+                    ((java.util.concurrent.atomic.AtomicBoolean) f.get(entry)).set(true);
+                }
+            }
+            CleanMirrorConfig.get().alwaysShowDebugScreen = false;
+            screen.getClass().getMethod("saveAll", boolean.class).invoke(screen, false);
+            log("settings tickbox found=" + found + " -> after save alwaysShowDebugScreen=" + CleanMirrorConfig.get().alwaysShowDebugScreen);
+        } catch (Throwable t) {
+            log("settings tickbox test failed: " + t);
         }
     }
 
