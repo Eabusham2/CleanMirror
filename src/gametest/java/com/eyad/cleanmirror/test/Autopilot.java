@@ -42,7 +42,7 @@ public final class Autopilot {
 
     private static int menuTicks = 0;
     private static int reloadAt = -1, afterReloadAt = -1;
-    private static boolean createRequested = false, createPressed = false;
+    private static boolean createRequested = false, createPressed = false, onboardingClosed = false;
 
     private static void tick(MinecraftClient c) {
         if (c.world == null || c.player == null) {
@@ -59,8 +59,6 @@ public final class Autopilot {
                 cfg.mode = MirrorMode.REUSE;
                 cfg.nametags = NametagMode.VANILLA;
                 cfg.allowedMods = new LinkedHashSet<>(List.of("voicechat"));
-                cfg.windowWidth = 854;
-                cfg.windowHeight = 480;
                 log("in world");
             }
             case 60 -> {
@@ -70,9 +68,7 @@ public final class Autopilot {
                         + " {CustomName:\"Bob\",CustomNameVisible:1b,NoAI:1b,PersistenceRequired:1b,Silent:1b,Rotation:[180f,0f]}");
                 command(c, "time set noon");
                 command(c, "gamerule doDaylightCycle false");
-                GLFW.glfwSetWindowPos(c.getWindow().getHandle(), 0, 0);
-                MirrorWindow.open();
-                GLFW.glfwSetWindowPos(MirrorWindow.handle(), 0, 560);
+                openAndPlaceWindows(c);
             }
             case 110 -> {
                 SystemToast.add(c.getToastManager(), SystemToast.Type.WORLD_BACKUP,
@@ -201,14 +197,21 @@ public final class Autopilot {
     /** From the title screen: open Create World, pick Superflat, press create. */
     private static void createWorld(MinecraftClient c) {
         if (c.getOverlay() != null) return;   // still on the Mojang loading screen
+        // A fresh game directory opens the one-time Accessibility screen before the title screen.
+        // close() is what Escape does there: it fades out for about a second, marks the screen as
+        // seen in options.txt, then goes to the title screen. Calling it again while fading is a no-op.
+        if (c.currentScreen instanceof net.minecraft.client.gui.screen.AccessibilityOnboardingScreen onboarding) {
+            if (!onboardingClosed) {
+                onboardingClosed = true;
+                log("closing first-launch Accessibility screen");
+                onboarding.close();
+            }
+            return;
+        }
         if (c.currentScreen instanceof net.minecraft.client.gui.screen.TitleScreen && menuTicks == 10) {
-            CleanMirrorConfig.get().windowWidth = 854;
-            CleanMirrorConfig.get().windowHeight = 480;
             try { Files.createDirectories(OUT); } catch (IOException e) { throw new UncheckedIOException(e); }
             CleanMirrorConfig.get().fpsCap = 0;
-            GLFW.glfwSetWindowPos(c.getWindow().getHandle(), 0, 0);
-            MirrorWindow.open();
-            GLFW.glfwSetWindowPos(MirrorWindow.handle(), 0, 560);
+            openAndPlaceWindows(c);
         }
         if (c.currentScreen instanceof net.minecraft.client.gui.screen.TitleScreen && menuTicks == 40) capture(c, "01_title");
         if (c.currentScreen instanceof net.minecraft.client.gui.screen.TitleScreen && !createRequested && ++menuTicks > 50) {
@@ -233,8 +236,38 @@ public final class Autopilot {
         server.execute(() -> server.getCommandManager().parseAndExecute(server.getCommandSource(), cmd));
     }
 
+    /**
+     * Your window top-left, the clean window under it (854x480 each, as on the test display).
+     * If the screen is too short for that (a 1440x900 MacBook), the clean window goes beside yours
+     * instead, sized to fit, so the screen captures show both windows whole.
+     */
+    private static void openAndPlaceWindows(MinecraftClient c) {
+        CleanMirrorConfig cfg = CleanMirrorConfig.get();
+        int[] ax = new int[1], ay = new int[1], aw = new int[1], ah = new int[1];
+        GLFW.glfwGetMonitorWorkarea(GLFW.glfwGetPrimaryMonitor(), ax, ay, aw, ah);
+        int mainW = 854, cleanX, cleanY;
+        if (ah[0] <= 0 || ay[0] + ah[0] >= 560 + 480) {
+            cfg.windowWidth = 854;
+            cfg.windowHeight = 480;
+            cleanX = 0;
+            cleanY = 560;
+            GLFW.glfwSetWindowPos(c.getWindow().getHandle(), 0, 0);
+        } else {
+            int top = ay[0] + 30;   // below the menu bar, with room for the title bar
+            cfg.windowWidth = Math.max(320, Math.min(854, aw[0] - mainW - 10));
+            cfg.windowHeight = Math.max(240, cfg.windowWidth * 9 / 16);
+            cleanX = ax[0] + mainW + 10;
+            cleanY = top;
+            GLFW.glfwSetWindowPos(c.getWindow().getHandle(), ax[0], top);
+        }
+        MirrorWindow.open();
+        if (MirrorWindow.isOpen()) GLFW.glfwSetWindowPos(MirrorWindow.handle(), cleanX, cleanY);
+        log("work area " + aw[0] + "x" + ah[0] + ", clean window " + cfg.windowWidth + "x" + cfg.windowHeight
+                + " at " + cleanX + "," + cleanY);
+    }
+
     private static void capture(MinecraftClient c, String name) {
-        log("capture " + name);
+        log("capture " + name + " fps=" + c.getCurrentFps());
         if (MirrorWindow.framebuffer() != null && MirrorWindow.framebuffer().get() != null) {
             ScreenshotRecorder.takeScreenshot(MirrorWindow.framebuffer().get(), img -> {
                 try (img) { img.writeTo(OUT.resolve(name + "_clean.png")); }
@@ -242,8 +275,12 @@ public final class Autopilot {
             });
         }
         try {
-            new ProcessBuilder("import", "-window", "root", OUT.resolve(name + "_screen.png").toString())
-                    .inheritIO().start().waitFor();
+            String file = OUT.resolve(name + "_screen.png").toString();
+            boolean mac = System.getProperty("os.name", "").toLowerCase(Locale.ROOT).contains("mac");
+            // macOS has no X11 "import"; screencapture grabs the main display, where both windows sit.
+            List<String> cmd = mac ? List.of("screencapture", "-x", "-m", file)
+                                   : List.of("import", "-window", "root", file);
+            new ProcessBuilder(cmd).inheritIO().start().waitFor();
         } catch (Exception e) {
             log("screen capture failed: " + e);
         }

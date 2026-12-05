@@ -32,6 +32,8 @@ Versions are pinned in `gradle.properties`. They were checked against Fabric's s
 
 This launches Minecraft with CleanMirror plus fake "mods" designed to leak onto the stream (see the README), creates a superflat world, walks through every scene, and saves screenshots of both windows into `build/run/autopilot/cleanmirror-test-out/`, then closes the game. The test code is never included in the mod jar.
 
+Runs on Linux (needs ImageMagick's `import` for the screen grabs) and macOS (uses the built-in `screencapture`; it was run on an M1 MacBook, macOS 26.3, and every scene passed). On a screen too short to stack the two windows, the clean window is placed beside yours instead. A fresh game folder's one-time Accessibility screen is closed automatically.
+
 (`./gradlew runClientGameTest` uses Fabric's own test framework for the same scenes. On a 2-core test machine its tick lockstep stalled during world creation, so `runAutopilot` is the one that was actually run.)
 
 ## Making a release
