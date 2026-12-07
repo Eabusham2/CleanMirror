@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#14363F"/>
+      <stop offset="1" stop-color="#0B1B22"/>
+    </linearGradient>
+    <linearGradient id="view" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#7CC6F2"/>
+      <stop offset="0.62" stop-color="#9FD9F7"/>
+      <stop offset="0.62" stop-color="#5BAE5B"/>
+      <stop offset="1" stop-color="#3F8A42"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="112" fill="url(#bg)"/>
+  <!-- back window: the busy modded view -->
+  <rect x="58" y="88" width="270" height="200" rx="18" fill="#22414B"/>
+  <rect x="70" y="122" width="246" height="154" rx="10" fill="url(#view)"/>
+  <rect x="70" y="100" width="246" height="14" rx="7" fill="#33555F"/>
+  <g>
+    <rect x="80" y="132" width="92" height="12" rx="6" fill="#FF6B6B"/>
+    <rect x="80" y="150" width="68" height="12" rx="6" fill="#FFD43B"/>
+    <rect x="80" y="168" width="80" height="12" rx="6" fill="#B48CFF"/>
+    <rect x="246" y="132" width="58" height="40" rx="8" fill="#FF8A3D"/>
+    <rect x="232" y="238" width="72" height="26" rx="8" fill="#FF6B6B"/>
+  </g>
+  <!-- front window: the clean mirrored feed -->
+  <rect x="184" y="210" width="270" height="200" rx="18" fill="#EAF6FA"/>
+  <rect x="196" y="244" width="246" height="154" rx="10" fill="url(#view)"/>
+  <rect x="196" y="222" width="246" height="14" rx="7" fill="#C9E3EB"/>
+  <circle cx="210" cy="229" r="4" fill="#7FA6B2"/>
+  <!-- simple crosshair only -->
+  <g stroke="#FFFFFF" stroke-width="6" stroke-linecap="round">
+    <line x1="319" y1="306" x2="319" y2="330"/>
+    <line x1="307" y1="318" x2="331" y2="318"/>
+  </g>
+  <!-- mirror arrow from back to front -->
+  <path d="M120 330 C120 380 150 404 176 404" fill="none" stroke="#5FE3C8" stroke-width="14" stroke-linecap="round"/>
+  <path d="M164 388 L184 404 L164 420" fill="none" stroke="#5FE3C8" stroke-width="14" stroke-linecap="round" stroke-linejoin="round"/>
+  <!-- sparkle on the clean window -->
+  <path d="M424 168 l9 24 24 9 -24 9 -9 24 -9 -24 -24 -9 24 -9z" fill="#FFFFFF"/>
+</svg>
