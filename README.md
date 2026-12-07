@@ -1,3 +1,5 @@
+<img src="src/main/resources/assets/cleanmirror/icon.png" alt="CleanMirror icon" width="128" align="right">
+
 # CleanMirror — Fabric 1.21.11
 
 [![Build & Release](https://github.com/Eabusham2/CleanMirror/actions/workflows/build.yml/badge.svg)](https://github.com/Eabusham2/CleanMirror/actions/workflows/build.yml)
