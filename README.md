@@ -12,7 +12,7 @@ A second Minecraft window that shows your game **without your mods on it**, for 
 
 **F6** opens/closes it. Point OBS's *Window Capture* at the window titled **Clean Feed**.
 
-![Your window (top) with fake mod overlays vs. the clean window (bottom)](test-screenshots/03_redraw_screen.png)
+![Your window (top) with mod overlays vs. the clean window (bottom)](test-screenshots/03_redraw_screen.png)
 <sub>Top: your window, with mod HUD overlays, a mod toast and a health-nametag mod. Bottom: the clean window, with only the allowed Simple Voice Chat icon (yellow) and plain vanilla names.</sub>
 
 ## Download
