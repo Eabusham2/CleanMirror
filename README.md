@@ -27,6 +27,60 @@ Grab **`cleanmirror-<version>.jar`** from the [**latest release**](https://githu
 
 ---
 
+## Tested in the real game
+
+This build was compiled against the actual Minecraft 1.21.11 code (Yarn build.6, Fabric API 0.141.6, Loader 0.19.5) and then **run in the real game** (virtual display, software graphics) with a set of fake "mods" built to leak onto the stream. Both windows were captured off the screen for every scene. Pictures are in **`test-screenshots/`**: top half is your window, bottom half is the clean window.
+
+| Scene | Your window | Clean window | Result |
+|---|---|---|---|
+| Title screen | menu + panorama | identical | ✅ |
+| Red block: mod HUD piece with a name | shown | gone | ✅ |
+| Blue block: Fabric's old nameless HUD callback | shown | gone | ✅ |
+| Green block: injection into `InGameHud.render()`, the way Meteor-style clients hook their HUD | shown | gone | ✅ |
+| Yellow block: piece named `voicechat:hud`, exactly how Simple Voice Chat 1.21.11 registers its mic icon | shown | **shown** (whitelisted) | ✅ |
+| Magenta toast from a mod / vanilla toast | both | vanilla only | ✅ |
+| Health-tag mod (`Bob [HP 20]`), REUSE | `Bob` | `Bob` | ✅ (both windows, by design) |
+| Health-tag mod, REDRAW | `Bob [HP 20]` | `Bob` | ✅ |
+| Freecam 12 blocks up, looking down (REDRAW) | freecam view | view from your head, full terrain | ✅ |
+| Freecam moved 20 blocks sideways (REDRAW) | freecam view | view from your head, full terrain | ✅ |
+| F3 + pie chart | shown | identical, every slice | ✅ |
+| F3 + pie chart + FPS/TPS charts (REUSE and REDRAW) | shown | identical | ✅ |
+| F3+B hitboxes, F3+G chunk borders (REUSE and REDRAW) | shown | shown | ✅ |
+| F3+A reload chunks (REDRAW) | terrain reloads | terrain reloads | ✅ |
+| F3+T reload resource packs (REDRAW) | reloads | reloads, keeps working | ✅ |
+| **F3 always on**, F3 closed on yours (REUSE and REDRAW) | normal crosshair, no F3 | F3, live pie chart, FPS/TPS charts, 3D F3 crosshair | ✅ |
+| **F3 always on** + one F3 line pinned "always" (F3+F6) | that line only, no pie chart | full F3 + pie chart | ✅ |
+| **F3 always on** + F3+3 ping chart, F3 closed on yours | normal | ping chart keeps filling (60 samples in 3 s) | ✅ |
+| F3+D clear chat, F3+F6 debug options | cleared / shown | cleared / shown | ✅ |
+| Settings: tick **F3 always on** in the Vanilla HUD tab and save | setting turns on | game (mod menus stay off the feed) | ✅ |
+| Pause menu (with blur) | shown | identical | ✅ |
+
+A pixel count across every scene found none of the fake mods' red, blue, green or magenta blocks in the clean window.
+
+The F3 key combos were pressed through the game's own key handler, the same path a real key press takes.
+
+<details>
+<summary><b>Show all test screenshots</b> (top = your window, bottom = clean window)</summary>
+
+| | |
+|---|---|
+| Title screen<br>![](test-screenshots/01_title_screen.png) | REUSE mode<br>![](test-screenshots/02_reuse_screen.png) |
+| REDRAW mode<br>![](test-screenshots/03_redraw_screen.png) | Freecam up 12 blocks<br>![](test-screenshots/04_redraw_freecam_screen.png) |
+| Freecam moved sideways<br>![](test-screenshots/04b_redraw_freecam_moved_screen.png) | F3 + pie chart<br>![](test-screenshots/05_f3_pie_screen.png) |
+| Pause menu<br>![](test-screenshots/06_pause_screen.png) | Nametags AS IS<br>![](test-screenshots/07_redraw_tags_asis_screen.png) |
+| F3+B hitboxes + F3+G chunk borders<br>![](test-screenshots/08_redraw_hitboxes_borders_screen.png) | After F3+A (reload chunks)<br>![](test-screenshots/09b_redraw_after_f3a_screen.png) |
+| F3 always on: F3 closed on yours, charts on the feed<br>![](test-screenshots/11_reuse_f3_always_charts_screen.png) | F3 always on, no charts (3D F3 crosshair on the feed)<br>![](test-screenshots/13_redraw_f3_always_nocharts_screen.png) |
+| F3 always on + FPS line pinned on yours<br>![](test-screenshots/14_reuse_pinned_line_pie_screen.png) | After F3+T (reload resources)<br>![](test-screenshots/12_redraw_after_f3t_screen.png) |
+| F3 always on: ping chart with F3 closed on yours<br>![](test-screenshots/15_reuse_f3_always_ping_screen.png) | F3+F6 debug options<br>![](test-screenshots/18_reuse_f3f6_debug_options_screen.png) |
+
+</details>
+
+To re-run it yourself: `./gradlew runAutopilot` (screenshots land in `build/run/autopilot/cleanmirror-test-out/`).
+
+A test machine can't cover every GPU, driver and mod list. If something misbehaves, open an issue with the log line and your mod list.
+
+---
+
 ## How it works
 
 ### The HUD: rebuilt, not filtered after the fact
@@ -83,7 +137,7 @@ To put charts on the stream without F3 on your screen: press F3+1 (pie chart), F
 | **F7** | list every HUD piece the game has drawn in chat, green = on the feed, grey = hidden |
 | *(unbound)* | toggle **F3 always on** for the clean window; set it in Options → Controls → Key Binds |
 
-Use F7 to find a piece's name, then tick or untick it in settings.
+F7 is how you fix anything without code: find the piece's name, then tick or untick it in settings.
 
 ---
 
@@ -102,11 +156,14 @@ Without Cloth Config, the gear shows a note instead of crashing; edit `config/cl
 
 ## Tips
 
-- Use **REUSE** with shader packs.
+- Use **REUSE** with shader packs. REDRAW with Iris shaders is untested.
 - OBS doesn't need the clean window focused. Clicking it takes focus from the game, which pauses it if *Pause on Lost Focus* is on.
 - Mods that change a vanilla HUD piece from the inside (AppleSkin's hunger preview in the food bar, for example) are part of that piece. Untick the piece to hide both.
+- Mod buttons added to vanilla menus show on the feed: Mod Menu's *Mods* button on the pause screen is a vanilla button on a vanilla screen.
+- Other mods' 3D drawing in the world stays. In REUSE it's already in the copied picture; in REDRAW those mods hook the world render and run again.
+- In REDRAW, a freecam further away than your render distance can leave terrain missing around your body on the feed until you fly back: the game only keeps chunks loaded around *your* camera.
 
-CleanMirror is purely visual: it changes what is drawn, nothing else.
+This is purely visual. It changes what's on your screen, nothing else.
 
 ---
 
@@ -114,4 +171,14 @@ CleanMirror is purely visual: it changes what is drawn, nothing else.
 
 See **[BUILD.md](BUILD.md)**. Short version: Java 21, then `./gradlew build` (Windows: `gradlew.bat build`). The mod is `build/libs/cleanmirror-<version>.jar`.
 
-Every push is built by GitHub Actions, and pushing a tag like `v1.0.1` publishes a release with the jar attached. `./gradlew runAutopilot` runs the automated in-game test.
+**Releases are automatic:** every push is built by GitHub Actions, and pushing a tag like `v1.0.1` publishes a release with the jar attached.
+
+To re-run the in-game test yourself: `./gradlew runAutopilot`.
+
+## Search keywords (ignore)
+
+`cleanmirror`, `minecraft`, `minecraft-java`, `minecraft-1-21-11`, `fabric`, `fabric-mod`,
+`client-side`, `streaming`, `obs`, `window-capture`, `clean-feed`, `second-window`,
+`hud`, `overlay-filtering`, `vanilla-hud`, `nametags`, `freecam`, `camera`,
+`field-of-view`, `frame-rate-limit`, `window-settings`, `modmenu`, `cloth-config`, `fabric-api`,
+`java`, `java-21`, `gradle`, `reuse-mode`, `redraw-mode`, `screen-capture`
